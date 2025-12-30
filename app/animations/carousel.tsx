@@ -9,52 +9,54 @@ import {
   Text,
   View,
 } from "react-native";
+
 const { width, height } = Dimensions.get("screen");
 
-// https://www.flaticon.com/packs/retro-wave
-// inspiration: https://dribbble.com/shots/11164698-Onboarding-screens-animation
-// https://twitter.com/mironcatalin/status/1321180191935373312
-
+// Цвета фона для каждого слайда
 const bgs = ["#A5BBFF", "#DDBEFE", "#FF63ED", "#B98EFF"];
+
 const DATA = [
   {
-    key: "3571572",
-    title: "Multi-lateral intermediate moratorium",
+    key: "1",
+    title: "Capture the Neon Glow",
     description:
-      "I'll back up the multi-byte XSS matrix, that should feed the SCSI application!",
+      "Снимай моменты в ретро-стиле. Винтажная камера возвращает магию аналоговых снимков под неоновыми огнями.",
     image: require("@/assets/carousel/camera.png"),
   },
   {
-    key: "3571747",
-    title: "Automated radical data-warehouse",
+    key: "2",
+    title: "Memphis Vibes Forever",
     description:
-      "Use the optical SAS system, then you can navigate the auxiliary alarm!",
+      "Яркие паттерны, геометрия и безумные цвета 80-х. Погрузись в эпоху, где стиль правил миром.",
     image: require("@/assets/carousel/memphis-style.png"),
   },
   {
-    key: "3571680",
-    title: "Inverse attitude-oriented system engine",
+    key: "3",
+    title: "Beep Me Anytime",
     description:
-      "The ADP array is down, compress the online sensor so we can input the HTTP panel!",
+      "Старый добрый пейджер — мгновенные сообщения из прошлого. Ностальгия по эпохе, когда связь была простой и крутой.",
     image: require("@/assets/carousel/pager.png"),
   },
   {
-    key: "3571603",
-    title: "Monitored global data-warehouse",
-    description: "We need to program the open-source IB interface!",
+    key: "4",
+    title: "Ride the Retro Wave",
+    description:
+      "Катайся по улицам под synthwave. Скейтборд — символ свободы 80-х и бесконечных приключений.",
     image: require("@/assets/carousel/skateboard.png"),
   },
   {
-    key: "3571603123",
-    title: "Monitored global data-warehouse",
-    description: "We need to program the open-source IB interface!",
+    key: "5",
+    title: "Timeless Neon Tick",
+    description:
+      "Часы, которые никогда не устареют. Следи за временем в стиле vaporwave — точность встречает ретро-шик.",
     image: require("@/assets/carousel/wristwatch.png"),
   },
 ];
 
-const Indicator = ({ scrollX }) => {
+/* Индикаторы внизу экрана */
+const Indicator = ({ scrollX }: { scrollX: Animated.Value }) => {
   return (
-    <View style={{ position: "absolute", bottom: 100, flexDirection: "row" }}>
+    <View style={styles.indicatorContainer}>
       {DATA.map((_, i) => {
         const inputRange = [(i - 1) * width, i * width, (i + 1) * width];
 
@@ -73,16 +75,7 @@ const Indicator = ({ scrollX }) => {
         return (
           <Animated.View
             key={`indicator-${i}`}
-            style={{
-              width: 10,
-              height: 10,
-              borderRadius: 5,
-              // backgroundColor: "#333",
-              backgroundColor: "#fff",
-              opacity: opacity,
-              margin: 8,
-              transform: [{ scale }],
-            }}
+            style={[styles.indicatorDot, { opacity, transform: [{ scale }] }]}
           />
         );
       })}
@@ -90,28 +83,43 @@ const Indicator = ({ scrollX }) => {
   );
 };
 
-const Backdrop = ({ scrollX }) => {
-  const bg = scrollX.interpolate({
+/* Анимированный фон, меняющийся при скролле */
+const Backdrop = ({ scrollX }: { scrollX: Animated.Value }) => {
+  const backgroundColor = scrollX.interpolate({
     inputRange: bgs.map((_, i) => i * width),
-    outputRange: bgs.map((bg) => bg),
+    outputRange: bgs,
   });
 
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: bg }]} />
+    <Animated.View
+      style={[StyleSheet.absoluteFillObject, { backgroundColor }]}
+    />
   );
 };
 
-const Square = ({ scrollX }) => {
+/* Большой белый квадрат, который вращается и сдвигается при скролле */
+const Square = ({ scrollX }: { scrollX: Animated.Value }) => {
+  /*
+   * YOLO — это нормализованное значение прогресса внутри текущего слайда (0 → 1).
+   *
+   * 1. scrollX % width                 → остаток от деления на ширину экрана (0..width)
+   * 2. Делим на width                  → получаем прогресс 0..1 внутри текущей страницы
+   * 3. Animated.modulo(..., 1)         → гарантируем, что значение остаётся в диапазоне [0,1)
+   *
+   * Это нужно, чтобы анимация квадрата повторялась одинаково на каждом слайде.
+   */
   const YOLO = Animated.modulo(
     Animated.divide(Animated.modulo(scrollX, width), new Animated.Value(width)),
     1
   );
 
+  // Поворот квадрата: 35° → 0° → 35° по мере пролистывания страницы
   const rotate = YOLO.interpolate({
     inputRange: [0, 0.5, 1],
     outputRange: ["35deg", "0deg", "35deg"],
   });
 
+  // Сдвиг по X: квадрат уезжает влево на -height в середине слайда
   const translateX = YOLO.interpolate({
     inputRange: [0, 0.5, 1],
     outputRange: [0, -height, 0],
@@ -119,16 +127,12 @@ const Square = ({ scrollX }) => {
 
   return (
     <Animated.View
-      style={{
-        backgroundColor: "#fff",
-        borderRadius: 86,
-        width: height,
-        height: height,
-        position: "absolute",
-        top: -height * 0.65,
-        left: -height * 0.3,
-        transform: [{ rotate: rotate }, { translateX }],
-      }}
+      style={[
+        styles.square,
+        {
+          transform: [{ rotate }, { translateX }],
+        },
+      ]}
     />
   );
 };
@@ -139,95 +143,45 @@ export default function App() {
   return (
     <View style={styles.container}>
       <StatusBar hidden />
+
+      {/* Меняющийся фон */}
       <Backdrop scrollX={scrollX} />
+
+      {/* Анимированный декоративный квадрат */}
       <Square scrollX={scrollX} />
+
+      {/* Основной горизонтальный список */}
       <Animated.FlatList
-        scrollEventThrottle={32}
+        data={DATA}
+        keyExtractor={(item) => item.key}
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{
-          paddingBottom: 100,
-          // borderWidth: 5,
-          // borderColor: "#14c1df",
-        }}
+        contentContainerStyle={styles.flatListContent}
+        scrollEventThrottle={32}
         onScroll={Animated.event(
-          [{ nativeEvent: { contentOffset: { x: scrollX } } }], // mapping array
-          { useNativeDriver: false } // config object
+          [{ nativeEvent: { contentOffset: { x: scrollX } } }],
+          { useNativeDriver: false } // color и не-трансформ свойства не поддерживают native driver
         )}
-        data={DATA}
-        keyExtractor={(item) => item.key}
         renderItem={({ item }) => {
           return (
-            <View
-              style={{
-                // borderWidth: 5,
-                // borderColor: "#124FFF",
-
-                width: width,
-                // justifyContent: "center",
-                alignItems: "center",
-                paddingHorizontal: 16,
-              }}
-            >
-              <View
-                style={{
-                  // borderWidth: 5,
-                  // borderColor: "#ecce21",
-                  flex: 0.7,
-                  justifyContent: "center",
-                }}
-              >
-                {/* <Image#ffd812
-                source={{ uri: item.image }}
-                style={{
-                  width: width / 2,
-                  height: height / 2,
-                  resizeMode: "contain",
-                }}
-              /> */}
-                <Image
-                  source={item.image}
-                  style={{
-                    width: width / 2,
-                    height: height / 2,
-                    resizeMode: "contain",
-
-                    // borderWidth: 5,
-                    // borderColor: "#12ff2a",
-                  }}
-                />
+            <View style={styles.slide}>
+              {/* Изображение */}
+              <View style={styles.imageContainer}>
+                <Image source={item.image} style={styles.image} />
               </View>
-              <View
-                style={{
-                  flex: 0.3,
-                  //  borderWidth: 5, borderColor: "#c0125b"
-                }}
-              >
-                <Text
-                  style={{
-                    color: "#fff",
-                    fontWeight: "800",
-                    fontSize: 22,
-                    marginBottom: 10,
-                  }}
-                >
-                  {item.title}
-                </Text>
-                <Text
-                  style={{
-                    color: "#fff",
-                    fontWeight: "300",
-                  }}
-                >
-                  {item.description}
-                </Text>
+
+              {/* Текст */}
+              <View style={styles.textContainer}>
+                <Text style={styles.title}>{item.title}</Text>
+                <Text style={styles.description}>{item.description}</Text>
               </View>
             </View>
           );
         }}
       />
 
+      {/* Индикаторы страниц */}
       <Indicator scrollX={scrollX} />
     </View>
   );
@@ -239,5 +193,69 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
     alignItems: "center",
     justifyContent: "center",
+  },
+
+  flatListContent: {
+    paddingBottom: 100,
+  },
+
+  slide: {
+    width,
+    alignItems: "center",
+    paddingHorizontal: 16,
+
+    // borderWidth: 5,
+    // borderColor: "#12ff2a",
+  },
+
+  imageContainer: {
+    flex: 0.7,
+    justifyContent: "center",
+  },
+
+  image: {
+    width: width / 2,
+    height: height / 2,
+    resizeMode: "contain",
+  },
+
+  textContainer: {
+    flex: 0.3,
+  },
+
+  title: {
+    color: "#fff",
+    fontWeight: "800",
+    fontSize: 22,
+    marginBottom: 10,
+  },
+
+  description: {
+    color: "#fff",
+    fontWeight: "300",
+  },
+
+  indicatorContainer: {
+    position: "absolute",
+    bottom: 100,
+    flexDirection: "row",
+  },
+
+  indicatorDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: "#fff",
+    margin: 8,
+  },
+
+  square: {
+    position: "absolute",
+    top: -height * 0.65,
+    left: -height * 0.3,
+    width: height,
+    height: height,
+    borderRadius: 86,
+    backgroundColor: "#fff",
   },
 });
